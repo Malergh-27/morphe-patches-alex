@@ -1,0 +1,50 @@
+name: Build patch bundle
+
+# Personal build: makes the .mpp patch bundle from a work branch and uploads it as an artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'claude/**'
+      - nsfw-only-feed
+
+jobs:
+  build:
+    name: Build
+    permissions:
+      contents: read
+      # settings.gradle.kts reads GitHub Packages with this token.
+      packages: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+
+      - name: Test
+        timeout-minutes: 30
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:test --no-daemon
+
+      # buildAndroid adds DEX to the jar in place, so Android packaging must run last.
+      - name: Build Android bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid -PpatchesName="Morphe NSFW-only build" --no-daemon
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: patch-bundle
+          path: patches/build/libs
