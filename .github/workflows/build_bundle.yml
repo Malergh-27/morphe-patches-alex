@@ -41,7 +41,7 @@ jobs:
       - name: Build Android bundle
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid -PpatchesName="Morphe NSFW-only build" --no-daemon
+        run: ./gradlew :patches:buildAndroid -PpatchesName="Morphe NSFW-only diagnostic" --no-daemon
 
       - name: Upload bundle
         uses: actions/upload-artifact@v7

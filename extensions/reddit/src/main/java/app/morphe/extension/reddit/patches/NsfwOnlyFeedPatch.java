@@ -27,6 +27,15 @@ public final class NsfwOnlyFeedPatch {
             "(?i)\\b(isNsfw|nsfw|over18|isOver18)=true\\b"
     );
 
+    /**
+     * Diagnostics: every field of a post whose name hints at NSFW, with its value.
+     */
+    private static final Pattern NSFW_HINT = Pattern.compile(
+            "(?i)\\b\\w*(nsfw|over18|adult|mature|sensitive|blur|obfuscat|obscur|explicit|spoiler|gated)\\w*=[^,)]{0,60}"
+    );
+
+    private static int loggedPosts;
+
     private NsfwOnlyFeedPatch() {
     }
 
@@ -55,6 +64,8 @@ public final class NsfwOnlyFeedPatch {
                     filtered.add(element); // Headers, loaders and other non-post rows.
                     continue;
                 }
+
+                logPostDiagnostics(element);
 
                 if (isNsfw(element)) {
                     keptPost = true;
@@ -85,6 +96,30 @@ public final class NsfwOnlyFeedPatch {
                 || element.getClass().getSimpleName().endsWith("PostElement")
                 || String.valueOf(element).startsWith("PostElement(")
                 || String.valueOf(element).startsWith("CrosspostElement(");
+    }
+
+    private static void logPostDiagnostics(Object post) {
+        String text = String.valueOf(post);
+
+        java.util.Set<String> hints = new java.util.TreeSet<>();
+        java.util.regex.Matcher matcher = NSFW_HINT.matcher(text);
+        while (matcher.find()) {
+            hints.add(matcher.group());
+        }
+        Logger.printDebug(() -> "NSFW-only feed: post " + post.getClass().getName()
+                + " length " + text.length() + " hints " + hints);
+
+        // The full text of the first posts, in pieces that fit a log line.
+        if (loggedPosts < 3) {
+            final int postNumber = ++loggedPosts;
+            final int pieceLength = 3000;
+            for (int start = 0, piece = 0; start < text.length() && piece < 8; start += pieceLength, piece++) {
+                final int from = start;
+                final int pieceNumber = piece;
+                Logger.printDebug(() -> "NSFW-only feed: dump " + postNumber + "." + pieceNumber + " "
+                        + text.substring(from, Math.min(text.length(), from + pieceLength)));
+            }
+        }
     }
 
     private static boolean isNsfw(Object post) {
