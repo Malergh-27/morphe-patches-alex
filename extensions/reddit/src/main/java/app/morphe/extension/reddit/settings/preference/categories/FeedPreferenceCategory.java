@@ -13,6 +13,7 @@ import android.preference.PreferenceScreen;
 
 import app.morphe.extension.reddit.patches.AlwaysShowHidePatch;
 import app.morphe.extension.reddit.patches.ContentTypeFilterPatch;
+import app.morphe.extension.reddit.patches.NsfwOnlyFeedPatch;
 import app.morphe.extension.reddit.patches.DisableHomeFeedAutoRefreshPatch;
 import app.morphe.extension.reddit.patches.DisableModernHomePatch;
 import app.morphe.extension.reddit.patches.DisableRefreshOnBackPatch;
@@ -274,6 +275,13 @@ public class FeedPreferenceCategory extends ConditionalPreferenceCategory {
     }
 
     private void addFiltersPreferences(Context context, PreferenceGroup group) {
+        if (NsfwOnlyFeedPatch.isPatchIncluded()) {
+            group.addPreference(new BooleanSettingPreference(
+                    context,
+                    Settings.NSFW_ONLY_FEED
+            ));
+        }
+
         if (ContentTypeFilterPatch.isPatchIncluded()) {
             group.addPreference(new CustomDialogListPreference(
                     context,

@@ -63,6 +63,7 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_POST_ADS = new BooleanSetting("morphe_hide_post_ads", TRUE, true);
 
     // Filters
+    public static final BooleanSetting NSFW_ONLY_FEED = new BooleanSetting("morphe_nsfw_only_feed", FALSE);
     public static final EnumSetting<ContentType> CONTENT_TYPE_FILTER = new EnumSetting<>("morphe_content_type_filter", ContentType.ALL);
     /**
      * Flair filters such as gaming::Discussion, one per line.
