@@ -12,29 +12,21 @@ import app.morphe.extension.shared.Logger;
 /**
  * Hides every feed post that is not marked NSFW.
  * <p>
- * Feed elements are Kotlin data classes, so their toString() lists every field,
- * including the NSFW flag of the post and of its children. Reading the flag from
- * toString() avoids a fingerprint for an obfuscated field.
+ * Feed elements are Kotlin data classes, so their toString() lists every field of the post
+ * and of its children. The feed elements have no NSFW field, but the media of an NSFW post
+ * carries the link of its blurred preview, also when Reddit's blur setting is off.
  */
 @SuppressWarnings("unused")
 public final class NsfwOnlyFeedPatch {
 
     /**
-     * Field names Reddit has used for the NSFW flag. Matched as "name=true".
-     * Check the debug log ("NSFW-only feed:") and adjust if Reddit renames it.
+     * Blurred preview of the post media, which Reddit only sends for NSFW and spoiler posts.
+     * Other posts have "obfuscatedPath=null" or an empty path. Posts without media have no such
+     * field and are hidden.
      */
     private static final Pattern NSFW_FLAG = Pattern.compile(
-            "(?i)\\b(isNsfw|nsfw|over18|isOver18)=true\\b"
+            "\\bobfuscatedPath=https?://"
     );
-
-    /**
-     * Diagnostics: every field of a post whose name hints at NSFW, with its value.
-     */
-    private static final Pattern NSFW_HINT = Pattern.compile(
-            "(?i)\\b\\w*(nsfw|over18|adult|mature|sensitive|blur|obfuscat|obscur|explicit|spoiler|gated)\\w*=[^,)]{0,60}"
-    );
-
-    private static int loggedPosts;
 
     private NsfwOnlyFeedPatch() {
     }
@@ -65,8 +57,6 @@ public final class NsfwOnlyFeedPatch {
                     continue;
                 }
 
-                logPostDiagnostics(element);
-
                 if (isNsfw(element)) {
                     keptPost = true;
                     filtered.add(element);
@@ -96,30 +86,6 @@ public final class NsfwOnlyFeedPatch {
                 || element.getClass().getSimpleName().endsWith("PostElement")
                 || String.valueOf(element).startsWith("PostElement(")
                 || String.valueOf(element).startsWith("CrosspostElement(");
-    }
-
-    private static void logPostDiagnostics(Object post) {
-        String text = String.valueOf(post);
-
-        java.util.Set<String> hints = new java.util.TreeSet<>();
-        java.util.regex.Matcher matcher = NSFW_HINT.matcher(text);
-        while (matcher.find()) {
-            hints.add(matcher.group());
-        }
-        Logger.printDebug(() -> "NSFW-only feed: post " + post.getClass().getName()
-                + " length " + text.length() + " hints " + hints);
-
-        // The full text of the first posts, in pieces that fit a log line.
-        if (loggedPosts < 3) {
-            final int postNumber = ++loggedPosts;
-            final int pieceLength = 3000;
-            for (int start = 0, piece = 0; start < text.length() && piece < 8; start += pieceLength, piece++) {
-                final int from = start;
-                final int pieceNumber = piece;
-                Logger.printDebug(() -> "NSFW-only feed: dump " + postNumber + "." + pieceNumber + " "
-                        + text.substring(from, Math.min(text.length(), from + pieceLength)));
-            }
-        }
     }
 
     private static boolean isNsfw(Object post) {

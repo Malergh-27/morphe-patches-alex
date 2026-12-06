@@ -122,7 +122,7 @@ Second \"item\" text"</string>
 
     <!-- layout.contenttypefilter.contentTypeFilterPatch -->
     <string name="morphe_nsfw_only_feed_title">NSFW-only feed</string>
-    <string name="morphe_nsfw_only_feed_summary_on">Only posts marked NSFW are shown. Pull to refresh to apply</string>
+    <string name="morphe_nsfw_only_feed_summary_on">Only NSFW posts with an image or video are shown. Pull to refresh to apply</string>
     <string name="morphe_nsfw_only_feed_summary_off">All posts are shown</string>
     <string name="morphe_content_type_filter_title">Content-type filter</string>
     <string name="morphe_content_type_filter_summary">Show only one type of post in the Home and Popular feeds. Pages with no matching post keep one post, so the feed keeps loading. Posts in the Classic view are always shown. GIFs count as videos. Pull to refresh to apply</string>
