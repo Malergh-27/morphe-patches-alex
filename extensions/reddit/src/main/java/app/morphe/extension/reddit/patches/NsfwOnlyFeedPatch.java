@@ -2,7 +2,10 @@ package app.morphe.extension.reddit.patches;
 
 import androidx.annotation.Nullable;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -52,13 +55,26 @@ public final class NsfwOnlyFeedPatch {
 
             final int size = elements.size();
             List<Object> filtered = new ArrayList<>(size);
+            ContentTypeFilterPatch.PostElement lastHiddenPost = null;
+            int lastHiddenIndex = -1;
+            boolean keptPost = false;
 
             for (Object element : elements) {
-                // Headers, loaders and other non-post rows are kept.
-                // No post is kept for pages without NSFW posts, so such pages show nothing.
-                if (!isPost(element) || isNsfw(element)) {
+                if (!isPost(element)) {
+                    filtered.add(element); // Headers, loaders and other non-post rows.
+                } else if (isNsfw(element)) {
+                    keptPost = true;
                     filtered.add(element);
+                } else if (element instanceof ContentTypeFilterPatch.PostElement post) {
+                    lastHiddenPost = post;
+                    lastHiddenIndex = filtered.size();
                 }
+            }
+
+            if (!keptPost && lastHiddenPost != null && removeChildren(lastHiddenPost)) {
+                // A page without posts stops the feed from loading the next page.
+                // Keep one post without content, so the feed keeps loading and shows no other post.
+                filtered.add(lastHiddenIndex, lastHiddenPost);
             }
 
             final int hidden = size - filtered.size();
@@ -68,6 +84,40 @@ public final class NsfwOnlyFeedPatch {
             Logger.printException(() -> "NSFW-only feed: filterFeedElements failure", ex);
             return elements;
         }
+    }
+
+    /**
+     * Replaces the child elements of the post with an empty list, so the post shows nothing.
+     *
+     * @return If the post has no child elements now.
+     */
+    private static boolean removeChildren(ContentTypeFilterPatch.PostElement post) {
+        try {
+            List<?> children = post.patch_getChildren();
+            if (children == null || children.isEmpty()) {
+                return true;
+            }
+
+            for (Class<?> type = post.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+                for (Field field : type.getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers())) continue;
+
+                    field.setAccessible(true);
+                    if (field.get(post) == children) {
+                        field.set(post, Collections.emptyList());
+                        List<?> newChildren = post.patch_getChildren();
+                        final boolean removed = newChildren != null && newChildren.isEmpty();
+                        Logger.printDebug(() -> "NSFW-only feed: emptied a post: " + removed);
+                        return removed;
+                    }
+                }
+            }
+
+            Logger.printDebug(() -> "NSFW-only feed: children field not found");
+        } catch (Exception ex) {
+            Logger.printException(() -> "NSFW-only feed: removeChildren failure", ex);
+        }
+        return false;
     }
 
     private static boolean isPost(Object element) {
