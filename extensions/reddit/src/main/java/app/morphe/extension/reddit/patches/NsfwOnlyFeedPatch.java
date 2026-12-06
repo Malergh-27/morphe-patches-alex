@@ -45,30 +45,20 @@ public final class NsfwOnlyFeedPatch {
                 return elements;
             }
 
-            final int size = elements.size();
-            List<Object> filtered = new ArrayList<>(size);
-            Object lastHiddenPost = null;
-            int lastHiddenIndex = -1;
-            boolean keptPost = false;
-
-            for (Object element : elements) {
-                if (!isPost(element)) {
-                    filtered.add(element); // Headers, loaders and other non-post rows.
-                    continue;
-                }
-
-                if (isNsfw(element)) {
-                    keptPost = true;
-                    filtered.add(element);
-                } else {
-                    lastHiddenPost = element;
-                    lastHiddenIndex = filtered.size();
-                }
+            // The post detail page is a feed with only the opened post.
+            if (feedType instanceof Enum<?> type && "PDP".equals(type.name())) {
+                return elements;
             }
 
-            if (!keptPost && lastHiddenPost != null) {
-                // Keep one post, so the feed is not empty and loads the next page on scroll.
-                filtered.add(lastHiddenIndex, lastHiddenPost);
+            final int size = elements.size();
+            List<Object> filtered = new ArrayList<>(size);
+
+            for (Object element : elements) {
+                // Headers, loaders and other non-post rows are kept.
+                // No post is kept for pages without NSFW posts, so such pages show nothing.
+                if (!isPost(element) || isNsfw(element)) {
+                    filtered.add(element);
+                }
             }
 
             final int hidden = size - filtered.size();
